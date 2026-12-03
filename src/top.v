@@ -5,11 +5,11 @@ module top(
 
     output reg [5:0] led_n,
     inout wire sda,
-    inout wire scl
+    inout wire scl,
+    output wire fall_detected // active low buzzer I/O
 );
 
     reg signed [15:0] ax, ay, az;
-    wire fall_detected;
     wire data_ready;
 
     mpu6050io ioctrl (
@@ -21,7 +21,6 @@ module top(
         .ax(ax),
         .ay(ay),
         .az(az),
-        .dbg_state(dbg_state),
         .data_ready(data_ready)
     );
 
@@ -34,7 +33,7 @@ module top(
         .ay(ay),
         .az(az),
         .led_n(led_n),
-        .fall_detected()
+        .fall_detected(fall_detected)
     );
     
 endmodule

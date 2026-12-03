@@ -48,9 +48,9 @@ module i2c_master(
     HOLD = 3'd7;
 
     reg [2:0] state;
-    reg [1:0] phase;
+    reg [1:0] phase; //different phases for each states
     reg got_ack;
-    reg [2:0] bit_cnt;
+    reg [2:0] bit_cnt; // 0->7 aka 8 bits
 
     //MPU-6050 RW addr
     
@@ -61,8 +61,8 @@ module i2c_master(
             phase   <= 2'd0;
             bit_cnt <= 3'd7;
             got_ack <= 1'b0;
-            scl_out <= 1'b1;
-            sda_out <= 1'b1;
+            scl_out <= 1'b1; //release
+            sda_out <= 1'b1; //release
             done_status <= 1'b0;
         end else begin
             done_status <= 1'b0;
@@ -82,9 +82,10 @@ module i2c_master(
                         scl_out <= 1'b0;
                         phase   <= 2'd0;
                         bit_cnt <= 3'd7;
-                        if (start_i2c) state <= WRITE; //hold happen between writes
+                        if (start_i2c) state <= WRITE; //hold happen between write stages, prevent premature stops
                     end
-                    START:
+
+                    START: begin
                     case (phase)
                         2'd0: begin
                             scl_out <= 1'b1;
@@ -103,12 +104,13 @@ module i2c_master(
                             state   <= WRITE;
                         end
                     endcase
+                    end
 
-                    WRITE:
+                    WRITE: begin
                     case (phase)
                         2'd0: begin
                             scl_out <= 1'b0; // pull scl low to write
-                            sda_out <= data_in [bit_cnt];
+                            sda_out <= data_in [bit_cnt]; // push data to slave
                             phase <= 2'd1;
                         end
                         2'd1: begin
@@ -124,25 +126,23 @@ module i2c_master(
                             else bit_cnt <= bit_cnt - 3'd1;
                         end
                     endcase
+                    end
 
-                    READ:
+                    READ: begin
                     case (phase)
                         2'd0: begin
                             scl_out <= 1'b0;
                             sda_out <= 1'b1;
                             phase <= 2'd1;
                         end
-
                         2'd1: begin
                             scl_out <= 1'b1; //pull high for master to read
                             phase <= 2'd2;
                         end
-
                         2'd2: begin
                             data_out [bit_cnt] <= sda;
                             phase <= 2'd3;
                         end
-
                         2'd3: begin
                             scl_out <= 1'b0; //pull low to finish read 1 bit
                             phase <= 2'd0;
@@ -152,7 +152,9 @@ module i2c_master(
                             else bit_cnt <= bit_cnt - 3'd1;
                         end
                     endcase
-                    ACK:
+                    end
+
+                    ACK: begin
                     case (phase)
                         2'd0: begin
                             scl_out <= 1'b0;
@@ -175,63 +177,55 @@ module i2c_master(
                             else if (rw) state <= READ;
                             else if (no_stop) begin
                                 done_status <= 1'b1;  
-                                state <= HOLD;
-                            end else state <= STOP;         // Final byte -> send STOP
+                                state <= HOLD;     // more data to come         
+                            end else state <= STOP; // last byte -> stop
                         end
                     endcase
+                    end
 
+                    //signal to stop send
                     NACK: begin
-                        case (phase)
-                            2'd0: begin
-                                scl_out <= 1'b0;
-                                sda_out <= 1'b1;
-                                phase <= 2'd1;
-                            end
-                            2'd1: begin
-                                scl_out <= 1'b1;
-                                phase <= 2'd2;
-                            end
-                            2'd2: begin
-                                scl_out <= 1'b1;
-                                phase <= 2'd3;
-                            end
-                            2'd3: begin
-                                scl_out <= 1'b0;
-                                phase <= 2'd0;
-                                state <= STOP;
-                            end
-                        endcase
+                    case (phase)
+                        2'd0: begin
+                            scl_out <= 1'b0;
+                            sda_out <= 1'b1; //high sda means nack
+                            phase <= 2'd1;
+                        end
+                        2'd1: begin
+                            scl_out <= 1'b1;
+                            phase <= 2'd2;
+                        end
+                        2'd2: begin
+                            scl_out <= 1'b0;
+                            phase <= 2'd0;
+                            state <= STOP;
+                        end
+                    endcase
                     end
 
                     STOP: begin
-                        case (phase)
-                            2'd0: begin
-                                scl_out <= 1'b0;
-                                sda_out <= 1'b0; // Ensure SDA starts low
-                                phase <= 2'd1;
-                            end
-                            2'd1: begin
-                                scl_out <= 1'b1; // Raise SCL high first
-                                sda_out <= 1'b0;
-                                phase <= 2'd2;
-                            end
-                            2'd2: begin
-                                scl_out <= 1'b1;
-                                sda_out <= 1'b1;
-                                phase <= 2'd3;
-                            end
-                            2'd3: begin
-                                phase <= 2'd0;
-                                state <= IDLE;
-                                done_status <= 1'b1;
-                            end
-                        endcase
+                    case (phase)
+                        2'd0: begin
+                            scl_out <= 1'b1;  
+                            sda_out <= 1'b0; // put scl high and sda low
+                            phase <= 2'd1;
+                        end
+                        2'd1: begin
+                            scl_out <= 1'b1; 
+                            sda_out <= 1'b1; //raise high to stop
+                            phase <= 2'd2;
+                        end
+                        2'd2: begin
+                            phase <= 2'd0;
+                            state <= IDLE;
+                            done_status <= 1'b1;
+                        end
+                    endcase
                     end
-
                     default: state <= IDLE;
                 endcase
             end
-            end
+        end
     end
 
 endmodule

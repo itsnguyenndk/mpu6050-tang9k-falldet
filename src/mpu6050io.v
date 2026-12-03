@@ -6,7 +6,6 @@ module mpu6050io (
     inout wire scl,
 
     output reg signed [15:0] ax, ay, az,
-    output wire [3:0] dbg_state,
     output data_ready
 );
     wire rst_n;
@@ -18,6 +17,7 @@ module mpu6050io (
 
     wire I2C_DONE_STATUS;
     wire [7:0] I2C_DATA_OUT;
+
 
     i2c_master i2c (
         .clk(clk),
@@ -53,10 +53,9 @@ module mpu6050io (
     localparam [7:0] MPU_READ_ADDR = 8'hD1; // 
 
     reg [3:0] state;
-    reg [2:0] write_stage; // 0: pwr write, 1: config write, 2: set write addr
+    reg [2:0] write_stage; // 0: pwr write, 1: config write, 2: set read addr
 
     reg [2:0] byte_idx; // 0-> 5 for ax ay az
-    assign dbg_state = state;
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -74,6 +73,23 @@ module mpu6050io (
             I2C_RW <= 1'b0;
             state <= MPU_PWR_UP;
         end else begin
+            // How to communicate with the MPU 6050
+            // 1. Write
+            // The write cycle to the MPU 6050 is
+            // Write signaling (MPU_SET_WRITE_SIG) 
+            // -> Write the Address on the mpu you want to write (refer to data sheet)
+            // -> write data to address
+            // rinse and repeat
+            // this code writes the power up, and configuration
+            //
+            // 2. Read
+            // Read cycle:
+            // Write signaling (MPU_SET_WRITE_SIG) 
+            // -> Write the address you want to read to the MPU (refer to datasheet)
+            // -> Write read signaling address (write MPU_READ_ADDR)
+            // -> move the i2c to read mode, and start to read data from 0x3B -> 0x40
+
+
             data_ready <= 1'b0;
             case(state)
                 MPU_PWR_UP: begin
@@ -120,6 +136,7 @@ module mpu6050io (
                 end
 
                 //set write config
+                //this set the mpu 6050 sensitivity to plus minus 4g with 8192 LSB/g
                 MPU_SET_CFG_WRITE_ADDR: begin
                     I2C_START <= 1'b1;
                     I2C_DATA_IN <= 8'h1C;
@@ -157,10 +174,10 @@ module mpu6050io (
                 MPU_READ_DATA: begin
                     I2C_RW <= 1'b1;
                     I2C_START <= 1'b1;
-                    I2C_DATA_IN <= MPU_READ_ADDR;
+                    I2C_DATA_IN <= MPU_READ_ADDR; //read signal
                     if (I2C_DONE_STATUS) begin
                         I2C_START <= 1'b0;
-                        I2C_RW <= 1'b0;
+                        I2C_RW <= 1'b0; // prepare rw for next stage
                         case (byte_idx)
                             3'd0: ax[15:8] <= I2C_DATA_OUT;
                             3'd1: ax[7:0]  <= I2C_DATA_OUT;
@@ -172,11 +189,10 @@ module mpu6050io (
 
                         if (byte_idx == 3'd5) begin
                             byte_idx <= 3'd0;
-                            data_ready <= 1'b1;
+                            data_ready <= 1'b1; // ready for calculation
                         end
                         else byte_idx <= byte_idx + 3'd1;
                         state <= MPU_SET_WRITE_SIG;
-                        
                     end
                 end
             endcase

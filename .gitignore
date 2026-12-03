@@ -27,4 +27,5 @@ Thumbs.db
 *~
 .vscode/
 .idea/
-.json
+falldet_revamp.json
+falldet_revamp_pnr.json
