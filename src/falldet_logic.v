@@ -26,14 +26,14 @@ module falldet (
     wire [25:0] mag_prod = mag * SCALE_FACTOR;
     wire [17:0] mag_scaled = mag_prod [25:8]; //divide by 2^8 aka shifting 8 bits to the right
 
-    localparam [17:0] FREEFALL_THRESHOLD = 18'd4000;  // 0.6g * 8192 LSB/g (approx only)
-    localparam [17:0] IMPACT_THRESHOLD   = 18'd12000; // 2.5g * 8192 LSB/g 
-    localparam [17:0] NEAR_LO = 18'd5700, NEAR_HI = 18'd10000; // account for plus/minus 27% error
+    localparam [17:0] FREEFALL_THRESHOLD = 18'd2048;  // 0.5g * 4096 LSB/g 
+    localparam [17:0] IMPACT_THRESHOLD   = 18'd16500; // 4g * 4096 LSB/g (approx only)
+    localparam [17:0] NEAR_LO = 18'd3000, NEAR_HI = 18'd5250; // account for plus/minus 27% error
 
-    //sample rate
+    //timer
     localparam [7:0]
-    FF_SAMPLE = 8'd3,
-    IMPACT_TIMEOUT = 8'd75,
+    FF_TIME = 8'd30,
+    IMPACT_TIMEOUT = 8'd120,
     STILL_TIME = 8'd100;
 
     reg [7:0] counter;
@@ -62,12 +62,11 @@ module falldet (
                 IDLE: begin
                     if (mag_scaled < FREEFALL_THRESHOLD) begin 
                         state <= FREEFALL;
-                        counter <= 8'b1;
                     end
                 end
                 FREEFALL: begin
                     if (mag_scaled < FREEFALL_THRESHOLD) begin     
-                        if (counter >= FF_SAMPLE - 8'd1) begin
+                        if (counter >= FF_TIME) begin
                             state <= IMPACT;
                             counter <= 8'b0;
                         end else counter <= counter + 8'b1;
@@ -89,7 +88,7 @@ module falldet (
                     if (mag_scaled > NEAR_LO && mag_scaled < NEAR_HI) begin
                         counter <= counter + 8'b1;
                         if (counter >= STILL_TIME) state<= ALARM;
-                    end else counter <= 0;
+                    end else counter <= 0; 
                 end
                 ALARM: begin
                     fall_detected <= 1'b0;

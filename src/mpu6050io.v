@@ -35,21 +35,15 @@ module mpu6050io (
 
     localparam [3:0]
     IDLE = 0,
-    MPU_PWR_UP = 1,
-    MPU_SET_WRITE_SIG = 2,
-    MPU_SET_PWR_WRITE_ADDR=3,
-    MPU_SET_PWR_UP_DATA = 4,
-    MPU_SET_CFG_WRITE_ADDR = 5,
-    MPU_SET_CFG_WRITE_DATA = 6,
-    MPU_SET_READ = 7,
-    MPU_SET_READ_ADDR = 8,
-    MPU_READ_DATA = 9;
+    MPU_SET_WRITE_SIG = 1,
+    MPU_SET_PWR_WRITE_ADDR=2,
+    MPU_SET_PWR_UP_DATA = 3,
+    MPU_SET_CFG_WRITE_ADDR = 4,
+    MPU_SET_CFG_WRITE_DATA = 5,
+    MPU_SET_READ_ADDR = 6,
+    MPU_READ_DATA = 7;
 
-    // 1 second power-up wait at 27mhz
-    localparam [24:0] MPU_PWR_WAIT_MAX = 25'd27_000_000;
-    reg [24:0] pwr_cnt;
-
-    localparam [7:0] MPU_WRITE_ADDR = 8'hD0; // 0x68 + 0
+    localparam [7:0] MPU_WRITE_ADDR = 8'hD0; // 0x68 shifted left
     localparam [7:0] MPU_READ_ADDR = 8'hD1; // 
 
     reg [3:0] state;
@@ -62,7 +56,6 @@ module mpu6050io (
             state <= IDLE;
             I2C_DATA_IN <= 8'b0;
             I2C_RW <= 1'b0;
-            pwr_cnt <= 25'b0;
             write_stage <= 3'b0;
             byte_idx <= 3'd0;
             I2C_START <= 1'b0;
@@ -71,7 +64,7 @@ module mpu6050io (
         end else if (state == IDLE) begin
             I2C_DATA_IN <= 8'b0;
             I2C_RW <= 1'b0;
-            state <= MPU_PWR_UP;
+            state <= MPU_SET_WRITE_SIG;
         end else begin
             // How to communicate with the MPU 6050
             // 1. Write
@@ -92,11 +85,6 @@ module mpu6050io (
 
             data_ready <= 1'b0;
             case(state)
-                MPU_PWR_UP: begin
-                    if (pwr_cnt == MPU_PWR_WAIT_MAX) state <= MPU_SET_WRITE_SIG;
-                    else pwr_cnt <= pwr_cnt + 25'd1;
-                end
-
                 MPU_SET_WRITE_SIG: begin
                     I2C_RW <= 1'b0;
                     I2C_START <= 1'b1;
@@ -136,7 +124,7 @@ module mpu6050io (
                 end
 
                 //set write config
-                //this set the mpu 6050 sensitivity to plus minus 4g with 8192 LSB/g
+                //this set the mpu 6050 sensitivity to plus minus 8g with 4096 LSB/g
                 MPU_SET_CFG_WRITE_ADDR: begin
                     I2C_START <= 1'b1;
                     I2C_DATA_IN <= 8'h1C;
@@ -149,7 +137,7 @@ module mpu6050io (
 
                 MPU_SET_CFG_WRITE_DATA: begin
                     I2C_START <= 1'b1;
-                    I2C_DATA_IN <= 8'b00001000; //plus minus 4g
+                    I2C_DATA_IN <= 8'b00010000; //plus minus 8g
                     I2C_NO_STOP <= 1'b0;
                     if (I2C_DONE_STATUS) begin
                         I2C_START <= 1'b0;
