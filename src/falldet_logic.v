@@ -13,29 +13,21 @@ module falldet (
 
     assign led_n = {3'b111, ~{state}};
 
-    //standard magnitude calc
-    //wire [31:0] ax_sq = ax * ax;
-    //wire [31:0] ay_sq = ay*ay;
-    //wire [31:0] az_sq = az*az;
-    //wire [31:0] mag_scaled  = ax_sq + ay_sq + az_sq;
-
-    //localparam FREEFALL_THRESHOLD  = 32'd6_039_797; //0.6 * 4096 LSB sq
-    //localparam IMPACT_THRESHOLD = 32'd100_000_000; // approx 2.5 * 4096
-
-    // Assuming ax, ay, az are declared as: wire signed [15:0] ax, ay, az;
+    //manhattan magnitude calculation
     wire [15:0] abs_ax = ax[15] ? (~ax + 16'd1) : ax;
     wire [15:0] abs_ay = ay[15] ? (~ay + 16'd1) : ay;
     wire [15:0] abs_az = az[15] ? (~az + 16'd1) : az;
 
     wire [17:0] mag = (abs_ax + abs_ay + abs_az);
 
+    //applying balancing coefficient
     localparam [7:0] SCALE_FACTOR = 187; // 187/2^8 ~ 0.73
     
     wire [25:0] mag_prod = mag * SCALE_FACTOR;
     wire [17:0] mag_scaled = mag_prod [25:8]; //divide by 2^8 aka shifting 8 bits to the right
 
     localparam [17:0] FREEFALL_THRESHOLD = 18'd4000;  // 0.6g * 8192 LSB/g (approx only)
-    localparam [17:0] IMPACT_THRESHOLD   = 18'd12000; // 2.5g * 8192 LSB/g (axis-aligned)
+    localparam [17:0] IMPACT_THRESHOLD   = 18'd12000; // 2.5g * 8192 LSB/g 
     localparam [17:0] NEAR_LO = 18'd5700, NEAR_HI = 18'd10000; // account for plus/minus 27% error
 
     //sample rate
