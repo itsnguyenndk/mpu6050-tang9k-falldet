@@ -119,6 +119,7 @@ The I/O ports of the Tang Nano 9K are all multipurpose, so any IO ports would wo
 ### Limitations
 1. The magnitude error still depends on the orientation. The absolute accuracy of Euclidean magnitude cannot be achieved because of inherent hardware limitations.
 2. The device was tested against a mattress to prevent damage to the breadboard, thus real world data might differ.
+3. Inside ![falldet_logic.v](./src/falldet_logic.v), the timer for `FREEFALL`, `IMPACT`, and `STILL` were manually tuned.
 
 ## IV. Conclusion
 This project taught me not only about basic FPGA development and I2C data communication protocol, but also the trade-off between absolute accuracy and optimization. Applying the quick Manhattan sum with correcting coefficient instead of Euclidean magnitutes reduces arc routing overhead from **42k** to **~5.4k** while keeping the fall detection working fairly accurate.
