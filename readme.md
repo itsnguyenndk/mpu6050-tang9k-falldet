@@ -37,11 +37,11 @@ $$
 We got:
 
 $$
-a_M^2 = a_x^2 + a_y^2+a_z^2 + 2(|a_xa_y| + |a_ya_z| + |a_za_x|
+\Large a_M^2 = a_x^2 + a_y^2+a_z^2 + 2(|a_xa_y| + |a_ya_z| + |a_za_x|
 )$$
 
 $$
-⇔a_M^2 = a^2_E + 2(|a_xa_y| + |a_ya_z| + |a_za_x|)
+\Large ⇔a_M^2 = a^2_E + 2(|a_xa_y| + |a_ya_z| + |a_za_x|)
 $$
 
 From this, we got $a_M^2 \ge a^2_E$, with 2 sides are equal when at least two coordinates are equal to 0.
@@ -51,25 +51,33 @@ From this, we got $a_M^2 \ge a^2_E$, with 2 sides are equal when at least two co
 Applying the Bunyakovsky inequality, we have:
 
 $$
-a_M^2 = (|a_x| + |a_y| + |a_z|)^2 \le (1^2+1^2+1^2)(a_x^2 + a_y^2+a_z^2)
+\Large a_M^2 = (|a_x| + |a_y| + |a_z|)^2 \le (1^2+1^2+1^2)(a_x^2 + a_y^2+a_z^2)
 $$
 
 or
 
 $$
-a_M^2 \le 3a^2_E
+\Large a_M^2 \le 3a^2_E
 $$
 thus, 
 $$
-a_M \le \sqrt{3}a_E
+\Large a_M \le \sqrt{3}a_E
 $$
 
 From these proofs, we can conclude that $a_E \le a_M \le \sqrt{3}a_E$. The manhattan sum will deviate at best 0% from the actual magnitude, and at worst 73.2%. To ensure centered accuracy, we apply a balancing coefficient, called $k$.
 
 To find $k$, we have
-#### $$1 - k=k\sqrt{3}-1$$
+
+$$
+\Large 1 - k=k\sqrt{3}-1
+$$
+
 Solve for $k$,
-#### $$k=\sqrt{3}-1≈0.732$$
+
+$$
+\Large k=\sqrt{3}-1≈0.732
+$$
+
 Applying the coefficient, the deviation lies around $\pm26.8\%$.
 
 
