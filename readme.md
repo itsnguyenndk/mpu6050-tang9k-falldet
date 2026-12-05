@@ -15,7 +15,7 @@ Through I2C data protocol, the FPGA Sipeed Tang Nano 9K will read the accelerome
 The usual formula for calculating the magnitude of the gravitational force is:
 
 $$
-\Large a_E = \sqrt{a_x^2 + a_y^2+a_z^2}
+\LARGE a_E = \sqrt{a_x^2 + a_y^2+a_z^2}
 $$
 
 *(E stands for Euclidean)*
@@ -23,12 +23,13 @@ $$
 However, implementing square root would add not only programming complexity, but also heavy programming overhead. So we would square both sides of the equation.
 
 $$
-\Large a^2_E = a_x^2 + a_y^2+a_z^2
+\LARGE a^2_E = a_x^2 + a_y^2+a_z^2
 $$
 
 Despite that, this would also but a heavy strain on the chip. So we use a more efficient albeit less accurate formula **(Manhattan sum)**:
+
 $$
-\Large a_M = |a_x| + |a_y| + |a_z|
+\LARGE a_M = |a_x| + |a_y| + |a_z|
 $$
 
 #### Prove the lower bound of the Manhattan sum equation
