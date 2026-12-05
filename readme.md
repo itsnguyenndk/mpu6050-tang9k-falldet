@@ -49,9 +49,9 @@ thus,
 From these proofs, we can conclude that $a_E \le a_M \le \sqrt{3}a_E$. The manhattan sum will deviate at best 0% from the actual magnitude, and at worst 73.2%. To ensure centered accuracy, we apply a balancing coefficient, called $k$.
 
 To find $k$, we have
-$$1 - k=k\sqrt{3}-1$$
+#### $$1 - k=k\sqrt{3}-1$$
 Solve for $k$,
-$$k=\sqrt{3}-1≈0.732$$
+#### $$k=\sqrt{3}-1≈0.732$$
 Applying the coefficient, the deviation lies around $\pm26.8\%$.
 
 
@@ -92,7 +92,9 @@ Writing to the sensor will follow this sequence
 To avoid excessive processing overhead, Manhattan sum is used.
 ### $$a_M = |a_x| + |a_y| + |a_z|$$
 
-However, as proven above, this formula will overestimate the magnitude by up to 73.2%. Thus a correction coefficient is used.
+However, as proven above, this formula will overestimate the magnitude by up to 73.2%. Thus a correction coefficient of 0.73 is applied to keep the bias around 1.0g instead of 1.3g.
+
+The acceleration needs to be $\le0.5g$ to be counted as free fall, and $\ge4g$ to be counted as impact. 
 
 ### Fall states
 | State | Condition to advance | Parameter |
